@@ -1,7 +1,10 @@
-FROM python:3.13.12-slim
+FROM python:3.12.14-slim
 
 ENV PYTHONUNBUFFED=1 \
-PYTHONDONTWRITEBYTECODE=1
+    TOKENIZERS_PARALLELISM=false \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    PYTHONDONTWRITEBYTECODE=1
 
 RUN apt-get update && apt-get install -y curl
 

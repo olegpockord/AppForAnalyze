@@ -47,11 +47,14 @@ def parse_openalex(response):
         doi = doi_raw[16:].lower()
         mag = ids.get("mag")
 
-        if doi in exists_doi or mag in exists_mag:
+        if doi in exists_doi:
             continue
-        
-        else:
-            exists_doi.add(doi)
+
+        if mag and mag in exists_mag:
+            continue
+
+        exists_doi.add(doi)
+        if mag:
             exists_mag.add(mag)
 
         pmid = ids.get("pmid")[32:] if ids.get("pmid") else None
@@ -273,7 +276,7 @@ def parse_crossref(response):
         article_main_author.save()
         ArticleOtherAuthor.objects.bulk_create(other_authors_to_create)
 
-    return list(doi)
+    return [doi]
 
 class OpenalexArticleParser:
 

@@ -21,7 +21,8 @@ services:
     command: sh -c "python manage.py collectstatic --noinput &&
                     python manage.py makemigrations &&
                     python manage.py migrate &&
-                    python manage.py runserver 0.0.0.0:8000"
+                    gunicorn --workers=4 --preload --max-requests=1000 AppForAnalyze.wsgi -b 0.0.0.0:8000"
+                    # python manage.py runserver 0.0.0.0:8000"
 
   nginx:
     container_name: nginx
@@ -32,7 +33,7 @@ services:
       - "80:80"
       # - "443:443"
     volumes:
-      - static:/AppForAnalyze/static
+      - static:/AppForAnalyze/staticfiles
       - ./docker/nginx/dev/:/etc/nginx/conf.d:ro
     links:
       - django
@@ -77,7 +78,7 @@ services:
       - ./.env.dev
     volumes:
       - ./:/AppForAnalyze
-    command: celery -A AppForAnalyze worker --loglevel=info --logfile=./logs/celery-worker.log
+    command: celery -A AppForAnalyze worker --loglevel=info --concurrency=6 --logfile=./logs/celery-worker.log
     depends_on:
       - redis
   
