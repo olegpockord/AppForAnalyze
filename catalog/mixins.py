@@ -6,6 +6,7 @@ from django.contrib.postgres.search import (
 from django.contrib.postgres.search import SearchQuery, TrigramSimilarity
 from pgvector.django import CosineDistance
 
+
 from common.ml.sentence_transformer_model import get_model
 from main.models import Artical, ArticleMainAuthor, ArticalEmbedding, ArticleSearchVector
 
@@ -53,13 +54,9 @@ class SearchMixin:
     # Better test TrigramWordSimilarity (trigram_word_similar) for title
     def trigram_search(self, query):
         title_trgm = (Artical.objects.filter(title__trigram_similar=query)
-        .annotate(similarity=TrigramSimilarity("title", query))
-        .filter(similarity__gte=0.1)
-        .values_list("id", flat=True))
+        .values_list("id", flat=True)) # 0.3
 
         author_trgm = (ArticleMainAuthor.objects.filter(main_initials__trigram_similar=query)
-        .annotate(similarity=TrigramSimilarity("main_initials", query))
-        .filter(similarity__gte=0.15)
         .values_list("article_id", flat=True))
 
         trgm_ids = {*title_trgm, *author_trgm}
@@ -76,7 +73,7 @@ class SearchMixin:
         .order_by("distance")[:300]
         ).values("article_id", "distance")
 
-        filtered_ids_list = [obj["article_id"] for obj in embedding_qs if obj["distance"] < 0.4]
+        filtered_ids_list = [obj["article_id"] for obj in embedding_qs if obj["distance"] < 0.45]
 
         return filtered_ids_list or []
 
