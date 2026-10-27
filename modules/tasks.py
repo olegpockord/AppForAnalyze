@@ -7,7 +7,8 @@ from django.contrib.postgres.search import SearchVector
 from main.models import Artical, ArticalDate, ArticalEmbedding, ArticleSearchVector
 from common.ml.sentence_transformer_model import get_model
 from modules.services.recommendations import get_article_recommendations
-from modules.services.service_classes import ArticleUpdateService
+from modules.services.service_classes import ArticleUpdateService, ArticleImportService
+from modules.services.external_requests import CrossrefClient
 
 from datetime import timedelta
 from celery import shared_task
@@ -29,7 +30,6 @@ def periodic_update_task():
     quantity_articles = len(queryset_of_articals)
 
     LOG.info(f"Scheduled {quantity_articles} articles for update")
-    LOG.info(f"Approximately {(quantity_articles * 55) / 60} minutes for task (1 worker)")
 
     for i in queryset_of_articals:
         try:
@@ -37,7 +37,7 @@ def periodic_update_task():
         except Exception as exc:
             LOG.exception(f"Failed to schedule update_single_article for {i.article.pk}: {exc}")
 
-    return {'status': 'All articles in queue'}
+    return {'status': 'All articles to update in queue'}
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=30)
@@ -138,3 +138,26 @@ def precompute_recommendations(ids_set):
 @shared_task
 def dbackup_task():
     call_command('dbackup')
+
+@shared_task
+def weakly_update_task():
+    start_date = (timezone.localdate() - timedelta(days=7)).isoformat()
+
+    crossref = CrossrefClient()
+    dois = crossref.fetch_weekly_doi(start_date)
+
+    if not dois:
+        return {'status': 'No dois to import via weekly task'}
+
+    for doi in dois:
+        import_article_by_doi_task.delay(doi["DOI"])
+
+    return {'status': 'All articles to import in queue'}
+
+@shared_task
+def import_article_by_doi_task(doi):
+    service = ArticleImportService()
+
+    imported_doi = service.import_article(doi, identifier="doi")
+
+    LOG.info(f"Article was imported: doi={imported_doi}")

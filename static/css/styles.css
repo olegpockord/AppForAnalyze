@@ -388,7 +388,7 @@ a:hover .card-header {
 }
 
 .rec-title a:hover {
-    color: #0d6efd;
+    color: #007bff;
 }
 
 .rec-meta {
@@ -408,7 +408,7 @@ a:hover .card-header {
 
 .rec-meta-row i {
     width: 18px;
-    color: #0d6efd;
+    color: #007bff;
 }
 
 .rec-footer {

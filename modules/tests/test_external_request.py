@@ -90,6 +90,24 @@ class TestAPIClients(TestCase):
 
         self.assertIsNone(result)
 
+    @patch.object(BaseAPIRequest, "get_response")
+    def test_crossref_weekly_fetch(self, mock_request):
+        mock_request.return_value = {"Something else": [], "message": {"items": ["Some data"]}}
+        some_date = "2026-10-27"
+
+        result = self.crossref.fetch_weekly_doi(some_date)
+
+        self.assertEqual(result, ["Some data"])
+
+    @patch.object(BaseAPIRequest, "get_response")
+    def test_crossref_weekly_fetch_with_empty_data(self, mock_request):
+        mock_request.return_value = {"Something else": [], "message": {"items": []}}
+        some_date = "2026-10-27"
+
+        result = self.crossref.fetch_weekly_doi(some_date)
+
+        self.assertIsNone(result)
+
 class TestAPIFallback(TestCase):
     query = "SomeQuery"
 

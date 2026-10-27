@@ -85,7 +85,7 @@ class ArticleUpdateService:
         logger.info(f"Article was updated: article_id={article.id}; source={article.source}; doi={article.doi}")
 
     def update_crossref_article(self, article, json_data):
-        citiation_data = self.crossref_parser.parse_citiation(json_data)
+        citiation_data = self.crossref_parser.parse_citation(json_data)
 
         self.updater.update_citations(article, citiation_data)
         self.updater.refresh_date_of_last_update(article)

@@ -65,6 +65,14 @@ class CrossrefClient:
 
         return response["message"] if response.get("message") else None
 
+    def fetch_weekly_doi(self, date, batch=200):
+        url = f"https://api.crossref.org/works/?filter=from-index-date:{date}&select=DOI&rows={batch}&mailto=oleg222200005555@gmail.com"
+
+        response = self.custom_request.get_response(url, source="Crossref")
+
+        message_info = response.get("message", {})
+
+        return message_info["items"] if message_info.get("items") else None
 
 class APIFallbackResolver:
 

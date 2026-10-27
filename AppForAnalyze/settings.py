@@ -168,10 +168,14 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'modules.tasks.dbackup_task',
         'schedule': crontab(hour=23, minute=0), # Every day in 11:00pm (UTC+3)
     },
-    'weekly_article_update': {
-        'task': 'modules.tasks.periodic_update_task',
-        'schedule': crontab(hour=3, minute=0, day_of_week='sun'),
-    },
+    # 'weekly_article_update': {
+    #     'task': 'modules.tasks.periodic_update_task',
+    #     'schedule': crontab(hour=3, minute=0, day_of_week='sun'),
+    # },
+    'weekly_article_import':{
+        'task': 'modules.tasks.weakly_update_task',
+        'schedule': crontab(hour=22, minute=0),
+    }
 }
 
 # Password validation

@@ -1,10 +1,13 @@
 from datetime import date
 from datetime import datetime
 from bs4 import BeautifulSoup
+import logging
 
 from main.models import Artical, ArticalCiteData, ArticalDate, ArticalCiteInformation, ArticleCitePerYear, ArticleMainAuthor, ArticleOtherAuthor, ArticalEmbedding, ArticleSearchVector
 
 from django.db import transaction
+
+logger = logging.getLogger(__name__)
 
 def parse_openalex(response):
     articles_to_create = []
@@ -35,6 +38,7 @@ def parse_openalex(response):
         doi_raw = ids.get("doi")
 
         if not doi_raw or not element.get("authorships") or not element.get("title"):
+            logger.info(f"DOI or authorships with title not found in response: doi_raw={doi_raw}, authorships={element.get('authorships')}, title={element.get('title')}")
             continue
 
         title = element.get("title")
@@ -42,15 +46,18 @@ def parse_openalex(response):
         if "<" in title:
             title = BeautifulSoup(title, "html.parser").get_text()
         if len(title) > 298:
+            logger.info(f"Title length more than 299: title={title}, doi_raw={doi_raw}")
             continue
 
         doi = doi_raw[16:].lower()
         mag = ids.get("mag")
 
         if doi in exists_doi:
+            logger.info(f"Article with DOI already exist: doi={doi}, mag={mag}")
             continue
 
         if mag and mag in exists_mag:
+            logger.info(f"Article with MAG already exist: doi={doi}, mag={mag}")
             continue
 
         exists_doi.add(doi)
@@ -59,7 +66,7 @@ def parse_openalex(response):
 
         pmid = ids.get("pmid")[32:] if ids.get("pmid") else None
 
-        source_of_elem = element.get("primary_location").get("source")
+        source_of_elem = element.get("primary_location", {}).get("source")
         issn_list = source_of_elem.get("issn") if source_of_elem else None
         issn = issn_list[0] if issn_list and len(issn_list) >= 1 else None
         isbn = issn_list[1] if issn_list and len(issn_list) > 1 else None
@@ -117,10 +124,17 @@ def parse_openalex(response):
         abstract = element.get("abstract_inverted_index")
 
         if abstract:
+            # create list with len of abstract
+            full_abstract = [""] * (max(index[-1] for index in abstract.values()) + 1)
+
+            for key, indexes in abstract.items():
+                for index in indexes:
+                        full_abstract[index] = key
+
             articles_embedding_to_create.append(
                 ArticalEmbedding(
                 article = article,
-                abstract_text = f"{article.title}\n" + " ".join(abstract)
+                abstract_text = f"{article.title}\n" + " ".join(full_abstract)
             ))
 
         articles_search_vector_to_create.append(ArticleSearchVector(article=article))            
@@ -190,14 +204,17 @@ def parse_openalex(response):
 
     return list(articles_by_doi.keys()) or []
 
-
 def parse_crossref(response):
-    other_authors_to_create = []   
+    other_authors_to_create = []
 
     authorship = response.get("author")
     doi = response.get("DOI")
 
-    if not authorship or not doi:
+    if not authorship:
+        return None
+
+    if Artical.objects.filter(doi=doi).exists():
+        logger.info(f"Article with DOI already exist: doi={doi}")
         return None
     
     title = response.get("title")[0]
