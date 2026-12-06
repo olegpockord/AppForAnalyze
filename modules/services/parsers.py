@@ -38,7 +38,7 @@ def parse_openalex(response):
         doi_raw = ids.get("doi")
 
         if not doi_raw or not element.get("authorships") or not element.get("title"):
-            logger.info(f"DOI or authorships with title not found in response: doi_raw={doi_raw}, authorships={element.get('authorships')}, title={element.get('title')}")
+            logger.info(f"DOI or authorships with title not found in response: doi_raw={doi_raw}, title={element.get('title')}")
             continue
 
         title = element.get("title")

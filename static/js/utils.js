@@ -34,7 +34,7 @@
     modal.hide();
     form.submit();
   });
-// message window dissepear
+// message window disappear
   setTimeout(() => {
     document.querySelectorAll('.alert').forEach(alertEl => {
         alertEl.addEventListener('closed.bs.alert', () => {
