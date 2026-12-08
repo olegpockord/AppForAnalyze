@@ -20,6 +20,7 @@ environ.Env.read_env(env_file=Path('.env.dev'))
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 MODEL_PATH = BASE_DIR / "ml_models" / "paraphrase-multilingual-MiniLM-L12-v2"
+BACKUP_PATH = BASE_DIR / "db_backups"
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 

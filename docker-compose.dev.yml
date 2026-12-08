@@ -7,8 +7,6 @@ services:
   django:
     build:
       context: .
-    ports:
-      - '8000:8000'
     container_name: django
     env_file:
       - ./.env.dev
@@ -78,7 +76,12 @@ services:
       - ./.env.dev
     volumes:
       - ./:/AppForAnalyze
-    command: celery -A AppForAnalyze worker --loglevel=info --concurrency=6 --logfile=./logs/celery-worker.log
+    command: > # Temporary solution!!
+      sh -c "mkdir -p /AppForAnalyze/logs &&
+         touch /AppForAnalyze/logs/celery-worker.log &&
+         touch /AppForAnalyze/logs/django.log &&
+         touch /AppForAnalyze/logs/celery-beat.log &&
+         exec celery -A AppForAnalyze worker --loglevel=info --concurrency=6 --logfile=/AppForAnalyze/logs/celery-worker.log"
     depends_on:
       - redis
   
